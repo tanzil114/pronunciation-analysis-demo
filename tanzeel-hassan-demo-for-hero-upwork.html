@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speechace API Demo - Pronunciation Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .api-key-section {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        .api-key-section h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .api-key-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: monospace;
+        }
+
+        .api-key-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            margin-left: 10px;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status-ready {
+            background: #10b981;
+            color: white;
+        }
+
+        .status-waiting {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-button {
+            padding: 12px 24px;
+            background: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .tab-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+        }
+
+        .tab-button.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .demo-card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .demo-card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .demo-section {
+            margin-bottom: 30px;
+        }
+
+        .demo-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .sample-text {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+            font-size: 1.1em;
+            line-height: 1.6;
+        }
+
+        .record-button {
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .record-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .record-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: scale(1);
+        }
+
+        .record-button.recording {
+            background: #ef4444;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .results-container {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 12px;
+            display: none;
+        }
+
+        .results-container.show {
+            display: block;
+            animation: slideIn 0.5s;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .score-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .score-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .score-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .score-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .score-bar {
+            width: 100%;
+            height: 30px;
+            background: #e5e7eb;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .score-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+            border-radius: 15px;
+            transition: width 1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: white;
+            font-weight: bold;
+        }
+
+        .score-fill.medium {
+            background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%);
+        }
+
+        .score-fill.low {
+            background: linear-gradient(90deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        .phoneme-breakdown {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .phoneme-item {
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 60px;
+        }
+
+        .phoneme-item.excellent {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .phoneme-item.good {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .phoneme-item.fair {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .phoneme-item.poor {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .phoneme-symbol {
+            font-size: 1.2em;
+            margin-bottom: 5px;
+        }
+
+        .phoneme-score {
+            font-size: 0.9em;
+        }
+
+        .transcript-box {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            margin-bottom: 20px;
+        }
+
+        .transcript-box h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .transcript-text {
+            font-size: 1.1em;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .metric-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .metric-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .metric-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+        }
+
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #dc2626;
+        }
+
+        .success-message {
+            background: #d1fae5;
+            color: #065f46;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #10b981;
+        }
+
+        .info-box {
+            background: #dbeafe;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .info-box h4 {
+            color: #1e40af;
+            margin-bottom: 8px;
+        }
+
+        .info-box p {
+            color: #1e3a8a;
+            line-height: 1.6;
+        }
+
+        .rubric-scores {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .rubric-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .rubric-name {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .rubric-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .tabs {
+                justify-content: center;
+            }
+
+            .tab-button {
+                font-size: 14px;
+                padding: 10px 16px;
+            }
+
+            .demo-card {
+                padding: 20px;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎙️ Speechace API Demo</h1>
+            <p>Professional Pronunciation & Language Assessment</p>
+        </div>
+
+        <!-- API Key Section -->
+        <div class="api-key-section">
+            <h3>⚙️ API Configuration <span class="status-indicator status-waiting" id="apiStatus">API Key Required</span></h3>
+            <input type="text" 
+                   class="api-key-input" 
+                   id="apiKeyInput" 
+                   placeholder="Paste your Speechace API key here (starts with trial or subscription key)" 
+                   value="">
+            <p style="margin-top: 10px; color: #666; font-size: 14px;">
+                📌 Get your free trial API key at: <a href="https://www.speechace.com/api-plans/" target="_blank" style="color: #667eea;">speechace.com/api-plans</a>
+            </p>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-button active" onclick="switchTab('word')">📝 Word Practice</button>
+            <button class="tab-button" onclick="switchTab('sentence')">💬 Sentence Reading</button>
+            <button class="tab-button" onclick="switchTab('conversation')">🗣️ Conversation</button>
+            <button class="tab-button" onclick="switchTab('fluency')">📖 Passage Reading</button>
+            <button class="tab-button" onclick="switchTab('advanced')">🎯 Advanced Features</button>
+        </div>
+
+        <!-- Word Practice Tab -->
+        <div id="word-tab" class="tab-content active">
+            <div class="demo-card">
+                <h2>Word Pronunciation Practice</h2>
+                <div class="info-box">
+                    <h4>What this demonstrates:</h4>
+                    <p>• Phoneme-by-phoneme analysis<br>
+                       • Exact pronunciation errors<br>
+                       • Sound-most-like detection<br>
+                       • Quality scores (0-100)</p>
+                </div>
+                
+                <div class="demo-section">
+                    <h3>Try pronouncing this word:</h3>
+                    <div class="sample-text" id="wordText">comfortable</div>
+                    <button class="record-button" id="wordRecordBtn" onclick="recordWord()">🎤 Start Recording</button>
+                    <div id="wordResults" class="results-container"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sentence Reading Tab -->
+        <div id="sentence-tab" class="tab-content">
+            <div class="demo-card">
+                <h2>Sentence Reading Assessment</h2>
+                <div class="info-box">
+                    <h4>What this demonstrates:</h4>
+                    <p>• Word-level pronunciation scoring<br>
+                       • Fluency metrics (WPM, pauses)<br>
+                       • Lexical stress detection<br>
+                       • Overall sentence quality</p>
+                </div>
+                
+                <div class="demo-section">
+                    <h3>Read this sentence aloud:</h3>
+                    <div class="sample-text" id="sentenceText">The quick brown fox jumps over the lazy dog.</div>
+                    <button class="record-button" id="sentenceRecordBtn" onclick="recordSentence()">🎤 Start Recording</button>
+                    <div id="sentenceResults" class="results-container"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Conversation Tab -->
+        <div id="conversation-tab" class="tab-content">
+            <div class="demo-card">
+                <h2>Spontaneous Speech Assessment</h2>
+                <div class="info-box">
+                    <h4>What this demonstrates:</h4>
+                    <p>• Full transcription<br>
+                       • IELTS/TOEFL/PTE scoring<br>
+                       • Grammar & Vocabulary analysis<br>
+                       • Coherence & Relevance assessment<br>
+                       • Comprehensive language evaluation</p>
+                </div>
+                
+                <div class="demo-section">
+                    <h3>Speak for 30-60 seconds on this topic:</h3>
+                    <div class="sample-text">Describe your favorite hobby and why you enjoy it.</div>
+                    <button class="record-button" id="conversationRecordBtn" onclick="recordConversation()">🎤 Start Recording</button>
+                    <div id="conversationResults" class="results-container"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fluency Tab -->
+        <div id="fluency-tab" class="tab-content">
+            <div class="demo-card">
+                <h2>Passage Reading & Fluency</h2>
+                <div class="info-box">
+                    <h4>What this demonstrates:</h4>
+                    <p>• Words per minute (WPM)<br>
+                       • Pause detection & analysis<br>
+                       • Articulation rate<br>
+                       • Speaking rhythm metrics</p>
+                </div>
+                
+                <div class="demo-section">
+                    <h3>Read this passage aloud:</h3>
+                    <div class="sample-text">
+                        It was the best of times, it was the worst of times, it was the age of wisdom, 
+                        it was the age of foolishness, it was the epoch of belief, it was the epoch of incredulity.
+                    </div>
+                    <button class="record-button" id="fluencyRecordBtn" onclick="recordFluency()">🎤 Start Recording</button>
+                    <div id="fluencyResults" class="results-container"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Advanced Features Tab -->
+        <div id="advanced-tab" class="tab-content">
+            <div class="demo-card">
+                <h2>Advanced Features</h2>
+                <div class="info-box">
+                    <h4>Premium Features:</h4>
+                    <p>• Task Achievement Scoring<br>
+                       • Relevance Assessment<br>
+                       • Language Detection<br>
+                       • Multi-language Support (EN, FR, ES)</p>
+                </div>
+                
+                <div class="demo-section">
+                    <h3>Task: Describe what you see in this scenario</h3>
+                    <div class="sample-text">
+                        Imagine a bar chart showing smartphone sales from 2020 to 2024. 
+                        Describe the trend you observe.
+                    </div>
+                    <button class="record-button" id="advancedRecordBtn" onclick="recordAdvanced()">🎤 Start Recording</button>
+                    <div id="advancedResults" class="results-container"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ⭐⭐⭐ PASTE YOUR SPEECHACE API KEY HERE ⭐⭐⭐
+        let SPEECHACE_API_KEY = '';
+        
+        // API Configuration
+        const API_BASE_URL = 'https://api.speechace.co/api/scoring';
+        
+        let mediaRecorder;
+        let audioChunks = [];
+        let currentRecordingType = '';
+
+        // Monitor API key input
+        document.getElementById('apiKeyInput').addEventListener('input', function(e) {
+            SPEECHACE_API_KEY = e.target.value.trim();
+            updateApiStatus();
+        });
+
+        function updateApiStatus() {
+            const statusEl = document.getElementById('apiStatus');
+            if (SPEECHACE_API_KEY && SPEECHACE_API_KEY.length > 10) {
+                statusEl.textContent = 'API Key Ready ✓';
+                statusEl.className = 'status-indicator status-ready';
+            } else {
+                statusEl.textContent = 'API Key Required';
+                statusEl.className = 'status-indicator status-waiting';
+            }
+        }
+
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active class from all buttons
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+            
+            // Add active class to clicked button
+            event.target.classList.add('active');
+        }
+
+        async function startRecording(buttonId, type) {
+            if (!SPEECHACE_API_KEY) {
+                alert('Please enter your Speechace API key first!');
+                return;
+            }
+
+            const button = document.getElementById(buttonId);
+            currentRecordingType = type;
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = (event) => {
+                    audioChunks.push(event.data);
+                };
+
+                mediaRecorder.onstop = async () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                    await processAudio(audioBlob, type);
+                    stream.getTracks().forEach(track => track.stop());
+                };
+
+                mediaRecorder.start();
+                button.textContent = '⏹️ Stop Recording';
+                button.classList.add('recording');
+                button.onclick = () => stopRecording(buttonId);
+                
+            } catch (err) {
+                console.error('Error accessing microphone:', err);
+                alert('Could not access microphone. Please allow microphone permissions.');
+            }
+        }
+
+        function stopRecording(buttonId) {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                const button = document.getElementById(buttonId);
+                button.textContent = '🎤 Start Recording';
+                button.classList.remove('recording');
+            }
+        }
+
+        async function processAudio(audioBlob, type) {
+            const resultsId = `${type}Results`;
+            const resultsContainer = document.getElementById(resultsId);
+            
+            // Show loading
+            resultsContainer.innerHTML = `
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    <p>Analyzing your pronunciation...</p>
+                </div>
+            `;
+            resultsContainer.classList.add('show');
+
+            try {
+                const formData = new FormData();
+                formData.append('user_audio_file', audioBlob, 'recording.wav');
+                formData.append('key', SPEECHACE_API_KEY);
+                formData.append('dialect', 'en-us');
+
+                let endpoint = '';
+                let text = '';
+
+                switch(type) {
+                    case 'word':
+                        text = document.getElementById('wordText').textContent;
+                        formData.append('text', text);
+                        endpoint = `${API_BASE_URL}/text/v9/json`;
+                        break;
+                    case 'sentence':
+                        text = document.getElementById('sentenceText').textContent;
+                        formData.append('text', text);
+                        formData.append('include_fluency', '1');
+                        endpoint = `${API_BASE_URL}/text/v9/json`;
+                        break;
+                    case 'conversation':
+                        formData.append('question_info', 'Describe your favorite hobby and why you enjoy it.');
+                        endpoint = `${API_BASE_URL}/speech/v9/json`;
+                        break;
+                    case 'fluency':
+                        text = document.getElementById('fluencyText').textContent;
+                        formData.append('text', text);
+                        formData.append('include_fluency', '1');
+                        endpoint = `${API_BASE_URL}/text/v9/json`;
+                        break;
+                    case 'advanced':
+                        formData.append('question_info', 'Describe the trend shown in the bar chart.');
+                        formData.append('include_task_score', '1');
+                        endpoint = `${API_BASE_URL}/speech/v9/json`;
+                        break;
+                }
+
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    displayResults(data, type, resultsContainer);
+                } else {
+                    throw new Error(data.message || 'API request failed');
+                }
+
+            } catch (err) {
+                console.error('Error:', err);
+                resultsContainer.innerHTML = `
+                    <div class="error-message">
+                        <strong>Error:</strong> ${err.message}<br>
+                        Please check your API key and try again.
+                    </div>
+                `;
+            }
+        }
+
+        function displayResults(data, type, container) {
+            let html = '<div class="success-message"><strong>✓ Analysis Complete!</strong></div>';
+
+            // Display based on type
+            if (type === 'word' || type === 'sentence' || type === 'fluency') {
+                // Pronunciation scoring
+                if (data.text_score) {
+                    const overallScore = data.text_score.quality_score || 0;
+                    html += createScoreCard('Overall Pronunciation', overallScore);
+
+                    // Phoneme breakdown
+                    if (data.text_score.word_score_list) {
+                        html += '<div class="score-card"><h3>Detailed Analysis</h3>';
+                        
+                        data.text_score.word_score_list.forEach(word => {
+                            html += `<div style="margin-bottom: 20px;">`;
+                            html += `<h4 style="color: #667eea; margin-bottom: 10px;">Word: "${word.word}" (Score: ${word.quality_score}/100)</h4>`;
+                            
+                            if (word.phone_score_list) {
+                                html += '<div class="phoneme-breakdown">';
+                                word.phone_score_list.forEach(phone => {
+                                    const scoreClass = phone.quality_score >= 90 ? 'excellent' : 
+                                                     phone.quality_score >= 70 ? 'good' : 
+                                                     phone.quality_score >= 50 ? 'fair' : 'poor';
+                                    html += `
+                                        <div class="phoneme-item ${scoreClass}">
+                                            <div class="phoneme-symbol">${phone.phone}</div>
+                                            <div class="phoneme-score">${phone.quality_score}</div>
+                                            ${phone.sound_most_like && phone.sound_most_like !== phone.phone ? 
+                                                `<div style="font-size: 0.8em; margin-top: 3px;">→ ${phone.sound_most_like}</div>` : ''}
+                                        </div>
+                                    `;
+                                });
+                                html += '</div>';
+                            }
+                            html += '</div>';
+                        });
+                        html += '</div>';
+                    }
+                }
+
+                // Fluency metrics
+                if (data.fluency_score && (type === 'sentence' || type === 'fluency')) {
+                    html += '<div class="score-card"><h3>Fluency Metrics</h3>';
+                    html += '<div class="metrics-grid">';
+                    
+                    if (data.fluency_score.overall_metrics) {
+                        const metrics = data.fluency_score.overall_metrics;
+                        if (metrics.word_correct_per_minute) {
+                            html += createMetricItem('Speaking Rate', `${metrics.word_correct_per_minute} WPM`);
+                        }
+                        if (metrics.pause_count !== undefined) {
+                            html += createMetricItem('Pauses', metrics.pause_count);
+                        }
+                        if (metrics.articulation_length) {
+                            html += createMetricItem('Articulation', `${metrics.articulation_length.toFixed(1)}s`);
+                        }
+                    }
+                    
+                    html += '</div></div>';
+                }
+            }
+
+            // Conversation/Advanced - Speech Score
+            if (type === 'conversation' || type === 'advanced') {
+                if (data.speech_score) {
+                    // Transcript
+                    if (data.speech_score.transcript) {
+                        html += `
+                            <div class="transcript-box">
+                                <h4>📝 Transcript</h4>
+                                <div class="transcript-text">${data.speech_score.transcript}</div>
+                            </div>
+                        `;
+                    }
+
+                    // IELTS Scores
+                    if (data.speech_score.ielts_score) {
+                        html += '<div class="score-card"><h3>IELTS Band Scores</h3>';
+                        html += '<div class="rubric-scores">';
+                        
+                        const ielts = data.speech_score.ielts_score;
+                        if (ielts.overall) html += createRubricItem('Overall', ielts.overall, 9);
+                        if (ielts.pronunciation) html += createRubricItem('Pronunciation', ielts.pronunciation, 9);
+                        if (ielts.fluency) html += createRubricItem('Fluency', ielts.fluency, 9);
+                        if (ielts.grammar) html += createRubricItem('Grammar', ielts.grammar, 9);
+                        if (ielts.vocab) html += createRubricItem('Vocabulary', ielts.vocab, 9);
+                        if (ielts.coherence) html += createRubricItem('Coherence', ielts.coherence, 9);
+                        
+                        html += '</div></div>';
+                    }
+
+                    // Speechace Scores (0-100)
+                    if (data.speech_score.speechace_score) {
+                        html += '<div class="score-card"><h3>Detailed Scores (0-100)</h3>';
+                        
+                        const sa = data.speech_score.speechace_score;
+                        if (sa.overall) html += createScoreCard('Overall', sa.overall);
+                        if (sa.pronunciation) html += createScoreCard('Pronunciation', sa.pronunciation);
+                        if (sa.fluency) html += createScoreCard('Fluency', sa.fluency);
+                        if (sa.grammar) html += createScoreCard('Grammar', sa.grammar);
+                        if (sa.vocab) html += createScoreCard('Vocabulary', sa.vocab);
+                        if (sa.coherence) html += createScoreCard('Coherence', sa.coherence);
+                        
+                        html += '</div>';
+                    }
+
+                    // Relevance
+                    if (data.speech_score.relevance) {
+                        const isRelevant = data.speech_score.relevance.class === 'TRUE';
+                        html += `
+                            <div class="score-card">
+                                <h3>Relevance Assessment</h3>
+                                <div style="padding: 15px; background: ${isRelevant ? '#d1fae5' : '#fee2e2'}; 
+                                     border-radius: 8px; text-align: center; font-size: 1.2em; font-weight: bold;
+                                     color: ${isRelevant ? '#065f46' : '#991b1b'};">
+                                    ${isRelevant ? '✓ Response is ON-TOPIC' : '✗ Response is OFF-TOPIC'}
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    // Task Score (Advanced)
+                    if (data.speech_score.task_score && type === 'advanced') {
+                        html += '<div class="score-card"><h3>Task Achievement</h3>';
+                        html += createScoreCard('Task Completion', data.speech_score.task_score.overall || 0);
+                        html += '<p style="margin-top: 10px; color: #666;">This measures how well you addressed the specific task requirements.</p>';
+                        html += '</div>';
+                    }
+
+                    // PTE Scores if available
+                    if (data.speech_score.pte_score) {
+                        html += '<div class="score-card"><h3>PTE Scores</h3>';
+                        html += '<div class="rubric-scores">';
+                        
+                        const pte = data.speech_score.pte_score;
+                        if (pte.overall) html += createRubricItem('Overall', pte.overall, 90);
+                        if (pte.pronunciation) html += createRubricItem('Pronunciation', pte.pronunciation, 90);
+                        if (pte.fluency) html += createRubricItem('Fluency', pte.fluency, 90);
+                        if (pte.grammar) html += createRubricItem('Grammar', pte.grammar, 90);
+                        if (pte.vocab) html += createRubricItem('Vocabulary', pte.vocab, 90);
+                        
+                        html += '</div></div>';
+                    }
+                }
+            }
+
+            container.innerHTML = html;
+        }
+
+        function createScoreCard(title, score) {
+            const scoreClass = score >= 80 ? '' : score >= 60 ? 'medium' : 'low';
+            return `
+                <div class="score-card">
+                    <div class="score-header">
+                        <div class="score-title">${title}</div>
+                        <div class="score-value">${score}/100</div>
+                    </div>
+                    <div class="score-bar">
+                        <div class="score-fill ${scoreClass}" style="width: ${score}%">
+                            ${score}%
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function createMetricItem(label, value) {
+            return `
+                <div class="metric-item">
+                    <div class="metric-label">${label}</div>
+                    <div class="metric-value">${value}</div>
+                </div>
+            `;
+        }
+
+        function createRubricItem(name, value, maxScore) {
+            return `
+                <div class="rubric-item">
+                    <div class="rubric-name">${name}</div>
+                    <div class="rubric-value">${value}/${maxScore}</div>
+                </div>
+            `;
+        }
+
+        // Recording functions for each tab
+        function recordWord() {
+            const button = document.getElementById('wordRecordBtn');
+            if (button.classList.contains('recording')) {
+                stopRecording('wordRecordBtn');
+            } else {
+                startRecording('wordRecordBtn', 'word');
+            }
+        }
+
+        function recordSentence() {
+            const button = document.getElementById('sentenceRecordBtn');
+            if (button.classList.contains('recording')) {
+                stopRecording('sentenceRecordBtn');
+            } else {
+                startRecording('sentenceRecordBtn', 'sentence');
+            }
+        }
+
+        function recordConversation() {
+            const button = document.getElementById('conversationRecordBtn');
+            if (button.classList.contains('recording')) {
+                stopRecording('conversationRecordBtn');
+            } else {
+                startRecording('conversationRecordBtn', 'conversation');
+            }
+        }
+
+        function recordFluency() {
+            const button = document.getElementById('fluencyRecordBtn');
+            if (button.classList.contains('recording')) {
+                stopRecording('fluencyRecordBtn');
+            } else {
+                startRecording('fluencyRecordBtn', 'fluency');
+            }
+        }
+
+        function recordAdvanced() {
+            const button = document.getElementById('advancedRecordBtn');
+            if (button.classList.contains('recording')) {
+                stopRecording('advancedRecordBtn');
+            } else {
+                startRecording('advancedRecordBtn', 'advanced');
+            }
+        }
+
+        // Fix fluency text reference
+        window.addEventListener('DOMContentLoaded', function() {
+            // Add fluency text ID
+            const fluencyText = document.querySelector('#fluency-tab .sample-text');
+            if (fluencyText) {
+                fluencyText.id = 'fluencyText';
+            }
+            
+            // Update API status on load
+            updateApiStatus();
+        });
+    </script>
+</body>
+</html>
